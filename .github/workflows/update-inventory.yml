@@ -39,7 +39,7 @@ jobs:
         env:
           INVENTORY_URL: https://binghatti.davidremizov.com/data/inventory.json
         # a change to the generator rebuilds everything; the schedule rebuilds only for a new inventory
-        run: python3 _gen/gen.py ${{ github.event_name == 'push' && '' || '--if-changed' }}
+        run: python3 _gen/gen.py ${{ github.event_name != 'push' && '--if-changed' || '' }}
 
       - name: Commit and push if anything changed
         id: commit
