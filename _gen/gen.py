@@ -684,6 +684,7 @@ def main():
     shutil.copy(f"{SRC}/binghatti-logo-dark.png", f"{OUT}/binghatti-logo-dark.png")
     for f in ("favicon.svg", "apple-touch-icon.png"):
         if os.path.exists(f"{SRC}/{f}"): shutil.copy(f"{SRC}/{f}", f"{OUT}/{f}")
+    for f in os.listdir(f"{SRC}/static"): shutil.copy(f"{SRC}/static/{f}", f"{OUT}/{f}")
     json.dump(VERCEL, open(f"{OUT}/vercel.json", "w"), indent=2)
     og_images(); llms(); sitemap()
     print("built", sum(len(fs) for _, _, fs in os.walk(OUT)), "files; projects", len(PROJECTS), "asof", ASOF)
