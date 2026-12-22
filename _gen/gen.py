@@ -21,7 +21,7 @@ PERSONAL = "https://davidremizov.com"
 MERCEDES = "https://mercedesbinghatti.com"
 BINGHATTI = "https://www.binghatti.com"
 AREA_IDX = {"en": 0, "ru": 1, "de": 2}
-CSS_V = "6"
+CSS_V = "7"
 
 # Advertising / analytics IDs: empty until the accounts exist; pixels load only after cookie consent.
 TRACK = {"ga4": "", "gads": "", "gads_wa_label": "", "gads_form_label": "", "meta_pixel": ""}

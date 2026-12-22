@@ -234,7 +234,7 @@ section,[id]{scroll-margin-top:110px}
 .hero-note{margin:14px 0 0;font-size:14px;color:var(--mute)}
 /* hero brand word */
 .h1-split{display:flex;flex-direction:column;gap:6px;max-width:none}
-.h1-brand{font-size:clamp(52px,9vw,128px);line-height:.95;letter-spacing:.035em;text-transform:uppercase;font-weight:600}
+.h1-brand{font-size:clamp(48px,8.1vw,114px);line-height:.95;letter-spacing:.035em;text-transform:uppercase;font-weight:600}
 .h1-rest{font-size:clamp(22px,2.9vw,38px);font-weight:500;line-height:1.2;max-width:22em}
 /* why binghatti + numbers */
 .why{padding:72px 0 64px;border-top:1px solid var(--line);background:var(--paper)}
@@ -251,5 +251,5 @@ section,[id]{scroll-margin-top:110px}
 .ms-grid dt{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);min-height:2.7em;line-height:1.35}
 .ms-live dd{color:var(--ink)}
 @media (max-width:900px){.why-grid{grid-template-columns:1fr;gap:32px}.ms-grid{grid-template-columns:1fr 1fr;row-gap:34px}}
-@media (max-width:640px){.h1-brand{font-size:min(52px,12.2vw);letter-spacing:0}.ms-grid dd{font-size:32px}}
+@media (max-width:640px){.h1-brand{font-size:min(48px,11.3vw);letter-spacing:0}.ms-grid dd{font-size:32px}}
 .hero-cat h1.h1-split{max-width:none}
