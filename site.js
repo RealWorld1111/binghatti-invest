@@ -103,10 +103,15 @@
       cards.forEach(function (c) { if (c.hidden) list.appendChild(c); });
       found.textContent = label(shown.length, units);
       nothing.hidden = shown.length > 0;
-      try { sessionStorage.setItem("bi_f", JSON.stringify(f)); } catch (e) {}
     }
-    try { var saved = JSON.parse(sessionStorage.getItem("bi_f") || "null"); if (saved) Object.keys(saved).forEach(function (k) { if (form.elements[k]) form.elements[k].value = saved[k]; }); } catch (e) {}
-    form.addEventListener("change", apply);
+    /* filters chosen by the visitor are kept for the back button; the default order (Tilal first) is never overridden by old saves */
+    var FKEY = "bi_filters_v2";
+    try { sessionStorage.removeItem("bi_f"); } catch (e) {}
+    try { var saved = JSON.parse(sessionStorage.getItem(FKEY) || "null"); if (saved) Object.keys(saved).forEach(function (k) { if (form.elements[k]) form.elements[k].value = saved[k]; }); } catch (e) {}
+    form.addEventListener("change", function () {
+      apply();
+      try { var f = {}; new FormData(form).forEach(function (v, k) { f[k] = v; }); sessionStorage.setItem(FKEY, JSON.stringify(f)); } catch (e) {}
+    });
     apply();
   }
 
