@@ -1,5 +1,11 @@
-"""Static generator for binghatti-invest.com.  Usage: python3 gen.py"""
-import json, os, re, shutil, glob
+"""Static generator for binghatti-invest.com.
+
+Usage (from the repository root):  python3 _gen/gen.py [--if-changed]
+Reads the newest Binghatti inventory published by the Deal Finder site (see data.py), writes the
+whole site into the repository root (next to _gen/), keeping img/, api/ and repository files.
+With --if-changed it stops early when the inventory timestamp equals the one of the last build.
+"""
+import json, os, re, shutil, glob, sys
 from datetime import date
 from html import escape as e
 from PIL import Image
@@ -9,8 +15,11 @@ from i18n import T, LANGS, PREFIX, HTML_LANG, OG_LOCALE, fdate, num, short_price
 import data
 
 SITE = "https://binghatti-invest.com"
-OUT = "/home/claude/bi/build"
-SRC = "/home/claude/bi/src"
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.environ.get("BI_OUT", os.path.dirname(HERE))
+SRC = os.path.join(HERE, "src")
+IMG = os.environ.get("BI_IMG", os.path.join(OUT, "img"))
+STAMP = os.path.join(HERE, "data", "last_inventory.txt")
 WA = "971509202811"
 PHONE = "+971 50 920 2811"
 TELEGRAM = "https://t.me/dubai_invest_manager"
@@ -26,7 +35,7 @@ CSS_V = "7"
 # Advertising / analytics IDs: empty until the accounts exist; pixels load only after cookie consent.
 TRACK = {"ga4": "", "gads": "", "gads_wa_label": "", "gads_form_label": "", "meta_pixel": ""}
 
-ASOF, ST, N_RES, N_ALL = data.load()
+ASOF, ST, N_RES, N_ALL, UPDATED = data.load()
 BY_SLUG = {p["slug"]: p for p in PROJECTS}
 
 
@@ -135,7 +144,7 @@ def size_range(r, lang):
 
 # images: src/img/{key}-{n}-{w}.webp
 _IMG = {}
-for f in sorted(os.listdir(f"{SRC}/img")):
+for f in sorted(os.listdir(IMG)):
     m = re.match(r"(.+)-(\d+)-(720|1600)\.webp$", f)
     if not m: continue
     k, n, w = m.group(1), int(m.group(2)), m.group(3)
@@ -153,7 +162,7 @@ _SIZE = {}
 
 def isize(f):
     if f not in _SIZE:
-        with Image.open(f"{SRC}/img/{f}") as im: _SIZE[f] = im.size
+        with Image.open(f"{IMG}/{f}") as im: _SIZE[f] = im.size
     return _SIZE[f]
 
 
@@ -613,11 +622,10 @@ def write(rel, html):
 def og_images():
     os.makedirs(f"{OUT}/og", exist_ok=True)
     from PIL import ImageDraw, ImageFont
-    font_path = "node_modules/@fontsource/unbounded/files/unbounded-latin-500-normal.woff2"
     for p in PROJECTS + [{"slug": "home", "img": "skyrise", "short": "Binghatti projects"}]:
         im = imgs(p["img"])
         if im:
-            src = Image.open(f"{SRC}/img/{_IMG[im[0][0]][im[0][1]]['1600']}").convert("RGB")
+            src = Image.open(f"{IMG}/{_IMG[im[0][0]][im[0][1]]['1600']}").convert("RGB")
         else:
             src = Image.new("RGB", (1200, 630), (16, 19, 22))
         w, h = src.size
@@ -667,13 +675,13 @@ VERCEL = {
 
 
 def main():
-    keep = {".git", "api"}
-    if os.path.isdir(OUT):
-        for f in os.listdir(OUT):
-            if f in keep: continue
-            pth = os.path.join(OUT, f)
-            shutil.rmtree(pth) if os.path.isdir(pth) else os.remove(pth)
-    os.makedirs(OUT, exist_ok=True)
+    if "--if-changed" in sys.argv and os.path.exists(STAMP) and open(STAMP).read().strip() == UPDATED:
+        print("inventory unchanged:", UPDATED); return
+    keep = {".git", ".github", "_gen", "api", "img", ".gitignore", ".vercelignore", "README.md"}
+    for f in os.listdir(OUT):
+        if f in keep: continue
+        pth = os.path.join(OUT, f)
+        shutil.rmtree(pth) if os.path.isdir(pth) else os.remove(pth)
     for lang in LANGS:
         pre = PREFIX[lang].strip("/")
         j = lambda *a: os.path.join(pre, *a) if pre else os.path.join(*a)
@@ -683,22 +691,20 @@ def main():
         write(j("how-to-buy", "index.html"), how_to_buy(lang))
         write(j("privacy", "index.html"), privacy(lang))
     write("404.html", notfound())
-    # assets
-    shutil.copytree(f"{SRC}/img", f"{OUT}/img", ignore=shutil.ignore_patterns("_log.json"))
-    os.makedirs(f"{OUT}/fonts", exist_ok=True)
-    for f in glob.glob("node_modules/@fontsource/unbounded/files/unbounded-*-[56]00-normal.woff2") + glob.glob("node_modules/@fontsource/manrope/files/manrope-*-[4567]00-normal.woff2"):
-        if re.search(r"-(latin|cyrillic)-\d00-normal", f): shutil.copy(f, f"{OUT}/fonts/")
-    shutil.copy("styles.css", f"{OUT}/styles.css")
-    shutil.copy("site.js", f"{OUT}/site.js")
+    if os.path.abspath(IMG) != os.path.abspath(os.path.join(OUT, "img")):
+        shutil.copytree(IMG, f"{OUT}/img", ignore=shutil.ignore_patterns("_log.json"), dirs_exist_ok=True)
+    shutil.copytree(os.path.join(HERE, "fonts"), f"{OUT}/fonts", dirs_exist_ok=True)
+    shutil.copy(os.path.join(HERE, "styles.css"), f"{OUT}/styles.css")
+    shutil.copy(os.path.join(HERE, "site.js"), f"{OUT}/site.js")
     os.makedirs(f"{OUT}/api", exist_ok=True)
-    shutil.copy("api_lead.js", f"{OUT}/api/lead.js")
-    shutil.copy(f"{SRC}/binghatti-logo-dark.png", f"{OUT}/binghatti-logo-dark.png")
-    for f in ("favicon.ico", "favicon-16.png", "favicon-32.png", "favicon-48.png", "favicon-192.png", "favicon-512.png", "apple-touch-icon.png"):
-        if os.path.exists(f"{SRC}/{f}"): shutil.copy(f"{SRC}/{f}", f"{OUT}/{f}")
+    shutil.copy(os.path.join(HERE, "api_lead.js"), f"{OUT}/api/lead.js")
+    for f in os.listdir(SRC):
+        if os.path.isfile(f"{SRC}/{f}"): shutil.copy(f"{SRC}/{f}", f"{OUT}/{f}")
     for f in os.listdir(f"{SRC}/static"): shutil.copy(f"{SRC}/static/{f}", f"{OUT}/{f}")
     json.dump(VERCEL, open(f"{OUT}/vercel.json", "w"), indent=2)
     og_images(); llms(); sitemap()
-    print("built", sum(len(fs) for _, _, fs in os.walk(OUT)), "files; projects", len(PROJECTS), "asof", ASOF)
+    open(STAMP, "w").write(UPDATED)
+    print("built", sum(len(fs) for _, fs in [(0, fs) for _, _, fs in os.walk(OUT) if "/.git" not in _]), "files; projects", len(PROJECTS), "inventory", UPDATED)
 
 
 if __name__ == "__main__":

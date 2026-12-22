@@ -1,23 +1,37 @@
-"""Inventory statistics per project page (from Binghatti's daily inventory Excel)."""
-import json, re
-from datetime import datetime
-import pandas as pd
+"""Inventory statistics per project page.
+
+Source of truth: the Binghatti Deal Finder site publishes the newest inventory as JSON
+(INVENTORY_URL, default https://binghatti.davidremizov.com/data/inventory.json) every time
+a new Binghatti Excel is uploaded to the Deal Finder repository. A local JSON file can be given
+with INVENTORY_FILE instead (used for tests).
+"""
+import json, os, re, urllib.request
+from datetime import date
 from projects import PROJECTS
 
-INV = "data/inventory.xlsx"
-HO = json.load(open("data/handover.json"))
-HO.setdefault("BINGHATTI ELITE", None)
+HERE = os.path.dirname(os.path.abspath(__file__))
+INVENTORY_URL = os.environ.get("INVENTORY_URL", "https://binghatti.davidremizov.com/data/inventory.json")
+HO_FALLBACK = json.load(open(os.path.join(HERE, "data", "handover.json")))
+HO_FALLBACK.setdefault("BINGHATTI ELITE", None)
+
+
+def fetch():
+    f = os.environ.get("INVENTORY_FILE")
+    if f:
+        return json.load(open(f))
+    req = urllib.request.Request(INVENTORY_URL, headers={"User-Agent": "binghatti-invest-builder", "Cache-Control": "no-cache"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
 
 
 def match(name, key):
     return name == key or (key.endswith("*") and name.startswith(key[:-1]))
 
 
-def handover_of(inv_name):
-    exact = [v for k, v in HO.items() if k == inv_name]
-    if exact: return exact[0]
-    star = [v for k, v in HO.items() if k.endswith("*") and inv_name.startswith(k[:-1])]
-    return star[0] if star else None
+def ho_fallback(name):
+    for k, v in HO_FALLBACK.items():
+        if match(name, k): return v
+    return None
 
 
 def bucket(t):
@@ -40,61 +54,53 @@ def qsort(q):
     return (int(m.group(2)), int(m.group(1))) if m else (9999, 9)
 
 
-def load():
-    raw = pd.read_excel(INV, header=None)
-    disc = next((str(v) for v in raw[0] if "isclaimer" in str(v)), "")
-    m = re.search(r"as of ([A-Za-z]{3} \d{1,2}, \d{4})", disc)
-    asof = datetime.strptime(m.group(1), "%b %d, %Y").date() if m else None
-    x = pd.read_excel(INV)
-    x["Price"] = pd.to_numeric(x["Price"], errors="coerce")
-    x = x[x["Unit No"].notna() & x["Price"].notna() & (x["Price"] > 0)].copy()
-    x["b"] = x["Bedrooms"].map(bucket)
-    x["sqm"] = pd.to_numeric(x["Total Area (SQM)"], errors="coerce")
+def load(raw=None):
+    raw = raw or fetch()
+    F = {k: i for i, k in enumerate(raw["fields"])}
+    asof = date.fromisoformat(raw["updated"][:10])
+    units = []
+    for u in raw["units"]:
+        price = u[F["price"]]
+        if not price or price <= 0: continue
+        proj, bld = u[F["project"]], u[F["building"]] or ""
+        name = bld.split(" · ")[0] if " · " in bld else proj   # grouped master projects keep the phase name in "building"
+        sqm = u[F["totalSqm"]] or 0
+        units.append(dict(name=name, b=bucket(u[F["type"]]), type=str(u[F["type"]]), price=int(price),
+                          sqm=float(sqm), ho=u[F["handover"]] or None))
+    RES = lambda x: x["b"] not in ("retail", "office", "other")
     stats = {}
     for p in PROJECTS:
-        sel = x[x["Project"].map(lambda n: any(match(n, k) for k in p["inv"]))]
-        names = sorted(set(sel["Project"])) or [k.rstrip("*") for k in p["inv"]]
-        hos = {}
-        for n in sel["Project"].unique():
-            hos[n] = handover_of(n)
+        sel = [x for x in units if any(match(x["name"], k) for k in p["inv"])]
+        hos = {x["name"]: (x["ho"] or ho_fallback(x["name"])) for x in sel}
         if not hos:
-            for k in p["inv"]:
-                hos[k] = HO.get(k) or handover_of(k)
+            for k in p["inv"]: hos[k] = ho_fallback(k)
         qs = sorted({q for q in hos.values() if q}, key=qsort)
-        res = sel[~sel["b"].isin(["retail", "office", "other"])]
-        com = sel[sel["b"].isin(["retail", "office"])]
+        res = [x for x in sel if RES(x)]
+        com = [x for x in sel if x["b"] in ("retail", "office")]
         rows = []
         for b in ORDER:
-            g = res[res["b"] == b]
-            if g.empty: continue
-            sq = g["sqm"][g["sqm"] > 5]
-            ppm = (g["Price"] / g["sqm"])[g["sqm"] > 5]
-            rows.append(dict(b=b, n=int(len(g)), pmin=int(g["Price"].min()), pmax=int(g["Price"].max()),
-                             smin=round(float(sq.min()), 1) if len(sq) else None,
-                             smax=round(float(sq.max()), 1) if len(sq) else None,
-                             ppm=int(ppm.min()) if len(ppm) else None,
-                             types=sorted(set(map(str, g["Bedrooms"])))))
-        crow = None
-        if len(com):
-            crow = dict(n=int(len(com)), pmin=int(com["Price"].min()),
-                        kinds=sorted(set(com["b"])))
-        n_res = int(len(res))
+            g = [x for x in res if x["b"] == b]
+            if not g: continue
+            sq = [x["sqm"] for x in g if x["sqm"] > 5]
+            ppm = [x["price"] / x["sqm"] for x in g if x["sqm"] > 5]
+            rows.append(dict(b=b, n=len(g), pmin=min(x["price"] for x in g), pmax=max(x["price"] for x in g),
+                             smin=round(min(sq), 1) if sq else None, smax=round(max(sq), 1) if sq else None,
+                             ppm=int(min(ppm)) if ppm else None, types=sorted({x["type"] for x in g})))
+        crow = dict(n=len(com), pmin=min(x["price"] for x in com), kinds=sorted({x["b"] for x in com})) if com else None
+        n_res = len(res)
         status = "selling"
         if n_res == 0: status = "commercial" if crow else "soldout"
         elif n_res <= 3: status = "last"
-        if qs and qs[0] == "Ready" and len(qs) == 1 and status in ("selling", "last"):
-            status = "ready" if status == "selling" else "last"
-        stats[p["slug"]] = dict(
-            names=names, handover=qs, ready=(qs == ["Ready"]), rows=rows, com=crow, n_res=n_res,
-            pmin=int(res["Price"].min()) if n_res else None,
-            pmax=int(res["Price"].max()) if n_res else None,
-            status=status, hsort=qsort(qs[-1] if qs else None),
-        )
-    return asof, stats, int(len(x[~x["b"].isin(["retail", "office", "other"])])), int(len(x))
+        if qs == ["Ready"] and status == "selling": status = "ready"
+        stats[p["slug"]] = dict(handover=qs, ready=(qs == ["Ready"]), rows=rows, com=crow, n_res=n_res,
+                                pmin=min(x["price"] for x in res) if res else None,
+                                pmax=max(x["price"] for x in res) if res else None,
+                                status=status, hsort=qsort(qs[-1] if qs else None))
+    return asof, stats, sum(1 for x in units if RES(x)), len(units), raw["updated"]
 
 
 if __name__ == "__main__":
-    asof, st, nres, nall = load()
-    print(asof, nres, nall)
+    asof, st, nres, nall, upd = load()
+    print(asof, upd, nres, nall)
     for k, v in st.items():
-        print(f"{k:32} {v['status']:10} {v['handover']} res={v['n_res']} from={v['pmin']} rows={[r['b'] for r in v['rows']]} com={v['com'] and v['com']['n']}")
+        print(f"{k:32} {v['status']:10} {v['handover']} res={v['n_res']} from={v['pmin']} rows={[r['b'] for r in v['rows']]}")

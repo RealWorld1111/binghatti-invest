@@ -1,0 +1,70 @@
+# Rebuilds binghatti-invest.com whenever the Binghatti inventory on the Deal Finder site changes.
+# David uploads the daily Binghatti Excel to the Deal Finder repository as usual; Deal Finder publishes
+# https://binghatti.davidremizov.com/data/inventory.json, and this job picks it up every 15 minutes.
+# If the inventory timestamp is unchanged, the job stops without committing anything.
+name: Update prices from Deal Finder
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-inventory
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: pip install -r _gen/requirements.txt
+
+      - name: Build site from the newest inventory
+        env:
+          INVENTORY_URL: https://binghatti.davidremizov.com/data/inventory.json
+        run: python3 _gen/gen.py --if-changed
+
+      - name: Commit and push if anything changed
+        id: commit
+        run: |
+          git config user.name "binghatti-invest bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No changes."
+          else
+            git commit -m "Update prices from Binghatti inventory $(cat _gen/data/last_inventory.txt)"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Tell Bing and other IndexNow engines about the new prices
+        if: steps.commit.outputs.changed == 'true'
+        run: |
+          python3 - <<'PY'
+          import json, re, urllib.request
+          key = open("_gen/data/indexnow_key.txt").read().strip()
+          urls = re.findall(r"<loc>([^<]+)</loc>", open("sitemap.xml").read())
+          body = json.dumps({"host": "binghatti-invest.com", "key": key,
+                             "keyLocation": f"https://binghatti-invest.com/{key}.txt", "urlList": urls}).encode()
+          req = urllib.request.Request("https://api.indexnow.org/indexnow", data=body,
+                                       headers={"Content-Type": "application/json; charset=utf-8"})
+          try:
+              print("IndexNow:", urllib.request.urlopen(req, timeout=30).status)
+          except Exception as e:
+              print("IndexNow failed (not critical):", e)
+          PY
