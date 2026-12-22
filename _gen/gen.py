@@ -309,7 +309,8 @@ def card(p, lang, eager=False):
 </a></li>"""
 
 
-FEATURED = ["tilal-binghatti"]   # shown first on the home page by default
+FEATURED = ["tilal-binghatti", "bugatti-residences", "mercedes-benz-places-downtown", "burj-binghatti-jacob-co",
+            "vision-iconic-tower", "maybach-binghatti-city"]   # shown first on the home page by default, in this order
 
 
 def sorted_projects(featured=False):
