@@ -21,7 +21,7 @@ PERSONAL = "https://davidremizov.com"
 MERCEDES = "https://mercedesbinghatti.com"
 BINGHATTI = "https://www.binghatti.com"
 AREA_IDX = {"en": 0, "ru": 1, "de": 2}
-CSS_V = "3"
+CSS_V = "4"
 
 # Advertising / analytics IDs: empty until the accounts exist; pixels load only after cookie consent.
 TRACK = {"ga4": "", "gads": "", "gads_wa_label": "", "gads_form_label": "", "meta_pixel": ""}
@@ -194,7 +194,9 @@ def head(lang, title, desc, slug, og_img, ld, robots="index, follow, max-image-p
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f6f7f7">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/unbounded-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/manrope-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -683,7 +685,7 @@ def main():
     os.makedirs(f"{OUT}/api", exist_ok=True)
     shutil.copy("api_lead.js", f"{OUT}/api/lead.js")
     shutil.copy(f"{SRC}/binghatti-logo-dark.png", f"{OUT}/binghatti-logo-dark.png")
-    for f in ("favicon.svg", "apple-touch-icon.png"):
+    for f in ("favicon.ico", "favicon-16.png", "favicon-32.png", "favicon-48.png", "favicon-192.png", "favicon-512.png", "apple-touch-icon.png"):
         if os.path.exists(f"{SRC}/{f}"): shutil.copy(f"{SRC}/{f}", f"{OUT}/{f}")
     for f in os.listdir(f"{SRC}/static"): shutil.copy(f"{SRC}/static/{f}", f"{OUT}/{f}")
     json.dump(VERCEL, open(f"{OUT}/vercel.json", "w"), indent=2)
