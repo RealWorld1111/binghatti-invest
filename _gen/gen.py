@@ -21,7 +21,7 @@ PERSONAL = "https://davidremizov.com"
 MERCEDES = "https://mercedesbinghatti.com"
 BINGHATTI = "https://www.binghatti.com"
 AREA_IDX = {"en": 0, "ru": 1, "de": 2}
-CSS_V = "1"
+CSS_V = "2"
 
 # Advertising / analytics IDs: empty until the accounts exist; pixels load only after cookie consent.
 TRACK = {"ga4": "", "gads": "", "gads_wa_label": "", "gads_form_label": "", "meta_pixel": ""}
@@ -208,7 +208,7 @@ def header(lang, slug):
     langs = "".join(
         f'<a href="{path(l, slug)}" hreflang="{l}"{" aria-current=\"true\"" if l == lang else ""}>{l.upper()}</a>' for l in LANGS)
     return f"""<header class="top"><div class="wrap top-in">
-  <a class="brand" href="{path(lang)}"><img src="/binghatti-logo-dark.png" width="160" height="34" alt="Binghatti"><span class="who"><b>David Remizov</b><span>{e(t['role'])}</span></span></a>
+  <a class="brand" href="{path(lang)}"><img src="/binghatti-logo-dark.png" width="252" height="54" alt="Binghatti"><span class="who"><b>David Remizov</b><span>{e(t['role'])}</span></span></a>
   <nav class="nav" aria-label="Main"><a href="{path(lang)}#catalog">{e(t['nav_catalog'])}</a><a href="{path(lang, 'how-to-buy')}">{e(t['nav_about'])}</a></nav>
   <div class="top-r"><nav class="langs" aria-label="Language">{langs}</nav>{wa_btn(lang, t['wa_text_home'], t['wa'], 'btn-wa btn-sm')}</div>
 </div></header>"""
