@@ -253,3 +253,15 @@ section,[id]{scroll-margin-top:110px}
 @media (max-width:900px){.why-grid{grid-template-columns:1fr;gap:32px}.ms-grid{grid-template-columns:1fr 1fr;row-gap:34px}}
 @media (max-width:640px){.h1-brand{font-size:min(48px,11.3vw);letter-spacing:0}.ms-grid dd{font-size:32px}}
 .hero-cat h1.h1-split{max-width:none}
+
+.lead-m{display:none}
+@media (max-width:640px){
+  .hero-cat{padding:22px 0 6px}
+  .hero-cat .lead{display:none}
+  .h1-split{margin-bottom:16px}
+  .filters label{padding:7px 12px 6px;font-size:11.5px}
+  .filters select{font-size:14.5px;padding:2px 18px 2px 0}
+  .found{margin-top:10px;font-size:14px}
+  .catalog{padding-top:12px}
+  .lead-m{display:block;margin:34px 0 0;font-size:15.5px;color:var(--ink2)}
+}
