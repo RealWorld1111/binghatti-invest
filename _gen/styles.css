@@ -232,3 +232,24 @@ section,[id]{scroll-margin-top:110px}
 @media (max-width:1100px){.brand img{width:220px}}
 @media (max-width:640px){section,[id]{scroll-margin-top:86px}}
 .hero-note{margin:14px 0 0;font-size:14px;color:var(--mute)}
+/* hero brand word */
+.h1-split{display:flex;flex-direction:column;gap:6px;max-width:none}
+.h1-brand{font-size:clamp(52px,9vw,128px);line-height:.95;letter-spacing:.035em;text-transform:uppercase;font-weight:600}
+.h1-rest{font-size:clamp(22px,2.9vw,38px);font-weight:500;line-height:1.2;max-width:22em}
+/* why binghatti + numbers */
+.why{padding:72px 0 64px;border-top:1px solid var(--line);background:var(--paper)}
+.why-grid{display:grid;grid-template-columns:6fr 6fr;gap:64px;align-items:center}
+.why-text h2{font-size:clamp(26px,3vw,40px);letter-spacing:.06em;text-transform:uppercase}
+.why-text p{font-size:17.5px;color:var(--ink2);max-width:36em}
+.why-media{border-radius:14px;overflow:hidden;aspect-ratio:4/3;background:#dde1e4}
+.why-media img{width:100%;height:100%;object-fit:cover}
+.ms{margin-top:72px;text-align:center}
+.ms h2{font-size:clamp(22px,2.4vw,32px);letter-spacing:.08em;text-transform:uppercase;margin-bottom:34px}
+.ms-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin:0 0 18px}
+.ms-grid div{display:flex;flex-direction:column-reverse;gap:8px;padding:8px 0}
+.ms-grid dd{margin:0;font:600 clamp(30px,3.6vw,52px)/1 var(--display);color:var(--brass);letter-spacing:-.01em;white-space:nowrap}
+.ms-grid dt{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);min-height:2.7em;line-height:1.35}
+.ms-live dd{color:var(--ink)}
+@media (max-width:900px){.why-grid{grid-template-columns:1fr;gap:32px}.ms-grid{grid-template-columns:1fr 1fr;row-gap:34px}}
+@media (max-width:640px){.h1-brand{font-size:min(52px,12.2vw);letter-spacing:0}.ms-grid dd{font-size:32px}}
+.hero-cat h1.h1-split{max-width:none}

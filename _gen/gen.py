@@ -21,7 +21,7 @@ PERSONAL = "https://davidremizov.com"
 MERCEDES = "https://mercedesbinghatti.com"
 BINGHATTI = "https://www.binghatti.com"
 AREA_IDX = {"en": 0, "ru": 1, "de": 2}
-CSS_V = "4"
+CSS_V = "6"
 
 # Advertising / analytics IDs: empty until the accounts exist; pixels load only after cookie consent.
 TRACK = {"ga4": "", "gads": "", "gads_wa_label": "", "gads_form_label": "", "meta_pixel": ""}
@@ -327,7 +327,7 @@ def home(lang):
     steps = "".join(f"<li><h3>{e(h)}</h3><p>{e(b)}</p></li>" for h, b in t["steps"])
     n_proj = len(avail)
     body = f"""<section class="hero-cat"><div class="wrap">
-  <h1>{e(t['h1'])}</h1>
+  <h1 class="h1-split"><span class="h1-brand">{e(t['h1_brand'])}</span> <span class="h1-rest">{e(t['h1_rest'])}</span></h1>
   <p class="lead">{e(t['lead'].format(date=d))}</p>
   <form class="filters" id="filters" aria-label="Filters">
     <label>{e(t['f_budget'])}<select name="budget">{opt(t['budgets'])}</select></label>
@@ -341,6 +341,14 @@ def home(lang):
 <section class="catalog" id="catalog"><div class="wrap">
   <ul class="cards" id="cards">{cards}</ul>
   <p class="nothing" id="nothing" hidden>{e(t['nothing'])} {wa_btn(lang, t['wa_text_home'])}</p>
+</div></section>
+<section class="why"><div class="wrap why-grid">
+  <div class="why-text"><h2>{e(t['why_h'])}</h2>{''.join(f'<p>{e(x)}</p>' for x in t['why_p'])}</div>
+  <div class="why-media">{picture('one', 1, 'One by Binghatti, Business Bay', 'why-img', '(max-width: 820px) 100vw, 45vw') if 'one' in _IMG else ''}</div>
+</div>
+<div class="wrap ms"><h2>{e(t['ms_h'])}</h2>
+  <dl class="ms-grid">{''.join(f'<div><dt>{e(l)}</dt><dd>{e(v)}</dd></div>' for v, l in t['ms'])}<div class="ms-live"><dt>{e(t['ms_today'])}</dt><dd>{num(N_RES, lang)}</dd></div></dl>
+  <p class="muted small">{e(t['ms_note'].format(date=d))}</p>
 </div></section>
 <section class="band"><div class="wrap">
   <h2>{e(t['steps_h'])}</h2>
