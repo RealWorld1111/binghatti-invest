@@ -30,7 +30,7 @@ PERSONAL = "https://davidremizov.com"
 MERCEDES = "https://mercedesbinghatti.com"
 BINGHATTI = "https://www.binghatti.com"
 AREA_IDX = {"en": 0, "ru": 1, "de": 2}
-CSS_V = "7"
+CSS_V = "8"
 
 # Advertising / analytics IDs: empty until the accounts exist; pixels load only after cookie consent.
 TRACK = {"ga4": "", "gads": "", "gads_wa_label": "", "gads_form_label": "", "meta_pixel": ""}
@@ -297,7 +297,8 @@ def card(p, lang, eager=False):
     ho = ho_range(s["handover"], lang)
     hy = 0 if s["ready"] else (int(s["handover"][-1][-4:]) if s["handover"] else 9999)
     attrs = (f'data-area="{p["area"]}" data-price="{s["pmin"] or 0}" data-beds="{" ".join(beds)}" '
-             f'data-ho="{hy}" data-hs="{s["hsort"][0] * 10 + s["hsort"][1]}" data-units="{s["n_res"]}" data-st="{s["status"]}"')
+             f'data-ho="{hy}" data-hs="{s["hsort"][0] * 10 + s["hsort"][1]}" data-units="{s["n_res"]}" data-st="{s["status"]}" '
+             f'data-feat="{FEATURED.index(p["slug"]) if p["slug"] in FEATURED else 99}"')
     return f"""<li class="card" {attrs}><a href="{path(lang, p['slug'])}">
   <div class="card-media">{pic}{f'<span class="badge">{e(badge)}</span>' if badge else ''}</div>
   <h3>{e(p['short'])}</h3>
@@ -308,17 +309,21 @@ def card(p, lang, eager=False):
 </a></li>"""
 
 
-def sorted_projects():
+FEATURED = ["tilal-binghatti"]   # shown first on the home page by default
+
+
+def sorted_projects(featured=False):
     def key(p):
         s = ST[p["slug"]]
-        return (s["pmin"] is None, s["pmin"] or 0)
+        f = FEATURED.index(p["slug"]) if featured and p["slug"] in FEATURED else len(FEATURED)
+        return (f, s["pmin"] is None, s["pmin"] or 0)
     return sorted(PROJECTS, key=key)
 
 
 def home(lang):
     t = T[lang]
     d = fdate(ASOF, lang)
-    avail = [p for p in sorted_projects() if ST[p["slug"]]["n_res"] > 0]
+    avail = [p for p in sorted_projects(featured=True) if ST[p["slug"]]["n_res"] > 0]
     gone = [p for p in PROJECTS if ST[p["slug"]]["n_res"] == 0]
     areas_used = [a for a in AREAS if any(p["area"] == a for p in PROJECTS)]
     opt = lambda items: "".join(f'<option value="{v}">{e(l)}</option>' for v, l in items)
@@ -349,6 +354,7 @@ def home(lang):
 </div></section>
 <section class="catalog" id="catalog"><div class="wrap">
   <ul class="cards" id="cards">{cards}</ul>
+  <p class="lead-m">{e(t['lead'].format(date=d))}</p>
   <p class="nothing" id="nothing" hidden>{e(t['nothing'])} {wa_btn(lang, t['wa_text_home'])}</p>
 </div></section>
 <section class="why"><div class="wrap why-grid">

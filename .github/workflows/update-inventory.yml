@@ -8,6 +8,9 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["_gen/**", ".github/workflows/update-inventory.yml"]
 
 permissions:
   contents: write
@@ -35,7 +38,8 @@ jobs:
       - name: Build site from the newest inventory
         env:
           INVENTORY_URL: https://binghatti.davidremizov.com/data/inventory.json
-        run: python3 _gen/gen.py --if-changed
+        # a change to the generator rebuilds everything; the schedule rebuilds only for a new inventory
+        run: python3 _gen/gen.py ${{ github.event_name == 'push' && '' || '--if-changed' }}
 
       - name: Commit and push if anything changed
         id: commit
@@ -47,7 +51,7 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No changes."
           else
-            git commit -m "Update prices from Binghatti inventory $(cat _gen/data/last_inventory.txt)"
+            git commit -m "Rebuild site from Binghatti inventory $(cat _gen/data/last_inventory.txt)"
             git push
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi

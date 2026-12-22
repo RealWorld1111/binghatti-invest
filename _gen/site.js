@@ -92,8 +92,9 @@
         c.hidden = !ok;
         if (ok) { shown.push(c); units += +c.dataset.units; }
       });
-      var key = f.sort || "price";
+      var key = f.sort || "featured";
       shown.sort(function (a, b) {
+        if (key === "featured") return (+a.dataset.feat - +b.dataset.feat) || (+a.dataset.price - +b.dataset.price);
         if (key === "handover") return (+a.dataset.hs - +b.dataset.hs) || (+a.dataset.price - +b.dataset.price);
         if (key === "units") return +b.dataset.units - +a.dataset.units;
         return +a.dataset.price - +b.dataset.price;
